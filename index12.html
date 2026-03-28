@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STO Sistema 1.0 | Edição SENAI</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #6366f1; --success: #10b981; --danger: #f43f5e; --warning: #f59e0b;
+            --dark: #0f172a; --slate: #f1f5f9; --border: #e2e8f0; --white: #ffffff;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; transition: all 0.2s ease; }
+        body { margin: 0; background: var(--slate); display: flex; color: #334155; }
+
+        /* Sidebar */
+        nav { width: 260px; background: var(--dark); height: 100vh; position: fixed; color: white; padding: 25px; z-index: 100; }
+        nav h2 { color: var(--primary); font-size: 1.3rem; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+        nav ul { list-style: none; padding: 0; }
+        nav li { padding: 12px 15px; cursor: pointer; border-radius: 10px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; color: #94a3b8; font-size: 0.9rem; }
+        nav li:hover { background: rgba(255,255,255,0.05); color: white; }
+        nav li.active { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); }
+
+        /* Main Content */
+        main { margin-left: 260px; padding: 40px; width: calc(100% - 260px); min-height: 100vh; }
+        .view { display: none; animation: fadeIn 0.4s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard Cards */
+        .grid-dash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border); }
+        .stat-val { font-size: 1.6rem; font-weight: 800; display: block; margin-top: 5px; }
+        .stat-label { font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase; }
+
+        /* Layout Boxes */
+        .card { background: white; padding: 25px; border-radius: 16px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .grid-2col { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; }
+
+        /* Forms */
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; outline: none; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+        .btn { padding: 12px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 12px; font-size: 0.8rem; color: #64748b; border-bottom: 2px solid var(--border); }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+
+        /* Progress Bar */
+        .prog-bg { background: #e2e8f0; border-radius: 20px; height: 12px; margin-top: 10px; overflow: hidden; }
+        .prog-fill { height: 100%; background: var(--primary); width: 0%; transition: width 1s ease; }
+
+        #map { height: 500px; border-radius: 15px; border: 1px solid var(--border); }
+        #login-screen { position: fixed; inset: 0; background: var(--dark); z-index: 10000; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="card" style="width: 380px; text-align: center;">
+        <h2 style="color: var(--dark)"><i class="fas fa-shield-halved"></i> STO Sistema SENAI</h2>
+        <input type="text" id="l_user" placeholder="Usuário" style="margin-top: 20px">
+        <input type="password" id="l_pass" placeholder="Senha" style="margin-bottom: 25px">
+        <button class="btn btn-primary" style="width: 100%" onclick="autenticar()">Entrar no Sistema</button>
+    </div>
+</div>
+
+<nav>
+    <h2><i class="fa fa-motorcycle"></i>STO SENAI</h2>
+    <ul>
+        <li class="active" onclick="switchView('v-dash')"><i class="fas fa-chart-pie"></i> Dashboard</li>
+        <li onclick="switchView('v-cad')"><i class="fas fa-address-card"></i> Cadastro Geral</li>
+        <li onclick="switchView('v-vend')"><i class="fas fa-cart-shopping"></i> Vendas & PDV</li>
+        <li onclick="switchView('v-ent')"><i class="fas fa-truck-fast"></i> Logística</li>
+        <li onclick="switchView('v-docs')"><i class="fas fa-file-invoice-dollar"></i> Documentos</li>
+        <li onclick="switchView('v-func')"><i class="fas fa-users-cog"></i> Equipe & Metas</li>
+    </ul>
+</nav>
+
+<main>
+    <div id="v-dash" class="view active">
+        <div class="grid-dash">
+            <div class="stat-card">
+                <span class="stat-label">Receita Total</span>
+                <span class="stat-val" id="d-receita" style="color: var(--primary)">R$ 0,00</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Entregas OK</span>
+                <span class="stat-val" id="d-ent-ok" style="color: var(--success)">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Pendentes</span>
+                <span class="stat-val" id="d-ent-off" style="color: var(--warning)">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Meta Global</span>
+                <span class="stat-val" id="d-meta">R$ 0,00</span>
+            </div>
+        </div>
+
+        <div class="grid-2col">
+            <div class="card">
+                <h3><i class="fas fa-box"></i> Inventário & Performance</h3>
+                <table id="tab-performance">
+                    <thead><tr><th>Produto</th><th>Estoque</th><th>Vendidos</th><th>Status</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="card" style="text-align: center;">
+                <h3>Progresso Global</h3>
+                <div style="font-size: 3rem; font-weight: 900; color: var(--primary)" id="perc-text">0%</div>
+                <div class="prog-bg"><div id="perc-bar" class="prog-fill"></div></div>
+                <p style="margin-top: 15px; color: #64748b">Atingido da Meta de Vendas</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-calendar-alt"></i> Calendário de Operações</h3>
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <div id="v-cad" class="view">
+        <div class="card">
+            <h3><i class="fas fa-user-plus"></i> Novo Cliente</h3>
+            <div class="form-row">
+                <input type="text" id="c_nome" placeholder="Nome / Razão Social">
+                <input type="text" id="c_doc" placeholder="CPF ou CNPJ" oninput="mascaraDoc(this)">
+            </div>
+            <div class="form-row">
+                <input type="text" id="c_cep" placeholder="CEP" maxlength="9" oninput="mascaraCEP(this)" onblur="buscarCEP(this.value)">
+                <input type="text" id="c_uf" placeholder="UF" readonly>
+                <input type="text" id="c_cidade" placeholder="Cidade" readonly>
+            </div>
+            <div class="form-row">
+                <input type="text" id="c_bairro" placeholder="Bairro">
+                <input type="text" id="c_end" placeholder="Logradouro">
+                <input type="text" id="c_num" placeholder="Número/Comp.">
+            </div>
+            <button class="btn btn-primary" onclick="salvarCliente()"><i class="fas fa-save"></i> Salvar Cliente</button>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-tags"></i> Novo Produto</h3>
+            <div class="form-row">
+                <input type="text" id="p_nome" placeholder="Nome do Produto">
+                <input type="number" id="p_venda" placeholder="Preço de Venda (R$)">
+                <input type="number" id="p_est" placeholder="Estoque Inicial">
+            </div>
+            <button class="btn btn-primary" onclick="salvarProduto()"><i class="fas fa-box"></i> Adicionar Produto</button>
+        </div>
+    </div>
+
+    <div id="v-vend" class="view">
+        <div class="card">
+            <h3><i class="fas fa-cash-register"></i> Frente de Vendas</h3>
+            <div class="form-row">
+                <select id="v_cli"></select>
+                <select id="v_prod"></select>
+                <input type="number" id="v_qtd" value="1">
+                <button class="btn btn-success" onclick="vender()">Finalizar Venda</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3>Histórico de Vendas</h3>
+            <table id="tab-vendas">
+                <thead><tr><th>Pedido</th><th>Cliente</th><th>Total</th><th>Ação</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="v-ent" class="view">
+        <div class="grid-2col" style="grid-template-columns: 350px 1fr;">
+            <div class="card">
+                <h3><i class="fas fa-map-marked-alt"></i> Monitoramento</h3>
+                <label>Selecione o Pedido:</label>
+                <select id="track-sel" onchange="rastrear()" style="margin-bottom: 20px;"></select>
+                
+                <div style="background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid var(--border)">
+                    <p><b><i class="fas fa-warehouse"></i> Local:</b><br>Sede Central (Saída)</p>
+                    <p><b><i class="fas fa-location-dot"></i> Destino:</b><br><span id="loc-destino">---</span></p>
+                    <div id="track-status"></div>
+                </div>
+            </div>
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <div id="v-docs" class="view">
+        <div class="card">
+            <div style="display:flex; justify-content: space-between; align-items:center">
+                <h3>Documentação Fiscal & OS</h3>
+                <input type="text" id="doc-search" placeholder="Buscar cliente..." oninput="renderDocs()" style="width: 300px">
+            </div>
+            <table id="tab-docs">
+                <thead><tr><th>Data</th><th>Pedido</th><th>Cliente</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="v-func" class="view">
+        <div class="grid-dash">
+            <div class="card" style="margin:0">
+                <h3>Configurar Meta Global</h3>
+                <input type="number" id="meta_input" oninput="save()" placeholder="Ex: 50000">
+            </div>
+            <div class="card" style="margin:0">
+                <h3>Novo Funcionário</h3>
+                <input type="text" id="f_user" placeholder="Login">
+                <input type="password" id="f_pass" placeholder="Senha">
+                <button class="btn btn-primary" onclick="addFunc()" style="margin-top:10px; width:100%">Adicionar</button>
+            </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+            <h3>Gestão de Usuários</h3>
+            <table id="tab-equipe">
+                <thead><tr><th>Usuário</th><th>Ação</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('sgf_v10_db')) || {
+        clientes: [], produtos: [], vendas: [], entregas: [], meta: 10000,
+        funcionarios: [{user:'admin', pass:'123'}]
+    };
+
+    let map, markerE, calendar;
+
+    // --- MASCARAS ---
+    function mascaraCEP(i) {
+        let v = i.value.replace(/\D/g, "");
+        v = v.replace(/^(\d{5})(\d)/, "$1-$2");
+        i.value = v;
+    }
+
+    function mascaraDoc(i) {
+        let v = i.value.replace(/\D/g, "");
+        if (v.length <= 11) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+        else v = v.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+        i.value = v;
+    }
+
+    // --- CEP AUTOMATICO ---
+    async function buscarCEP(cep) {
+        const v = cep.replace(/\D/g, "");
+        if(v.length !== 8) return;
+        try {
+            const r = await fetch(`https://viacep.com.br/ws/${v}/json/`);
+            const d = await r.json();
+            if(!d.erro) {
+                document.getElementById('c_end').value = d.logradouro;
+                document.getElementById('c_bairro').value = d.bairro;
+                document.getElementById('c_cidade').value = d.localidade;
+                document.getElementById('c_uf').value = d.uf;
+                document.getElementById('c_num').focus();
+            }
+        } catch(e) { console.error("Erro CEP"); }
+    }
+
+    // --- CORE ---
+    function save() {
+        const mi = document.getElementById('meta_input');
+        if(mi && mi.value) db.meta = Number(mi.value);
+        localStorage.setItem('sgf_v10_db', JSON.stringify(db));
+        render();
+    }
+
+    function switchView(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('nav li').forEach(l => l.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+        if(id === 'v-dash') calendar.render();
+        if(id === 'v-ent') setTimeout(() => map.invalidateSize(), 300);
+    }
+
+    function autenticar() {
+        const u = document.getElementById('l_user').value;
+        const p = document.getElementById('l_pass').value;
+        if(db.funcionarios.find(f => f.user === u && f.pass === p)) {
+            document.getElementById('login-screen').style.display = 'none';
+            initApp();
+        } else alert("Usuário/Senha incorretos!");
+    }
+
+    function initApp() {
+        map = L.map('map').setView([-23.5505, -46.6333], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+            initialView: 'dayGridMonth',
+            locale: 'pt-br',
+            height: 450,
+            events: db.vendas.map(v => ({ title: `Venda: ${v.cliente}`, start: v.dataRaw }))
+        });
+        calendar.render();
+        render();
+    }
+
+    // --- OPERAÇÕES ---
+    function salvarCliente() {
+        const ids = ['c_nome', 'c_doc', 'c_cep', 'c_uf', 'c_cidade', 'c_bairro', 'c_end', 'c_num'];
+        const cli = {};
+        ids.forEach(id => cli[id.split('_')[1]] = document.getElementById(id).value);
+        if(!cli.nome || !cli.cep) return alert("Preencha Nome e CEP!");
+        db.clientes.push({ id: Date.now(), ...cli });
+        ids.forEach(id => document.getElementById(id).value = '');
+        save();
+        alert("Cliente cadastrado!");
+    }
+
+    function salvarProduto() {
+        const n = document.getElementById('p_nome').value;
+        const v = document.getElementById('p_venda').value;
+        const e = document.getElementById('p_est').value;
+        if(!n || !v) return;
+        db.produtos.push({ id: Date.now(), nome: n, venda: Number(v), estoque: Number(e) });
+        ['p_nome', 'p_venda', 'p_est'].forEach(id => document.getElementById(id).value = '');
+        save();
+    }
+
+    function vender() {
+        const ci = document.getElementById('v_cli').value;
+        const pi = document.getElementById('v_prod').value;
+        const q = Number(document.getElementById('v_qtd').value);
+        if(ci === "" || pi === "") return alert("Selecione cliente e produto!");
+
+        const p = db.produtos[pi];
+        const c = db.clientes[ci];
+        if(p.estoque < q) return alert("Estoque insuficiente!");
+
+        p.estoque -= q;
+        const idV = 'PED-' + Math.floor(1000 + Math.random()*8999);
+        const data = new Date().toISOString().split('T')[0];
+
+        db.vendas.push({ id: idV, cliente: c.nome, total: p.venda * q, dataRaw: data, produto: p.nome, qtd: q });
+        db.entregas.push({ id: idV, cliente: c.nome, status: 'Pendente', destino: `${c.end}, ${c.cidade}`, lat: -23.55+(Math.random()*0.05), lng: -46.63+(Math.random()*0.05) });
+        
+        save();
+        alert("Venda concluída!");
+    }
+
+    function deletarVenda(id) {
+        if(!confirm("Excluir esta venda?")) return;
+        db.vendas = db.vendas.filter(v => v.id !== id);
+        db.entregas = db.entregas.filter(e => e.id !== id);
+        save();
+    }
+
+    function addFunc() {
+        const u = document.getElementById('f_user').value;
+        const p = document.getElementById('f_pass').value;
+        if(u && p) {
+            db.funcionarios.push({user: u, pass: p});
+            document.getElementById('f_user').value = ''; document.getElementById('f_pass').value = '';
+            save();
+        }
+    }
+
+    function delFunc(i) {
+        if(db.funcionarios.length > 1) { db.funcionarios.splice(i, 1); save(); }
+    }
+
+    // --- LOGISTICA ---
+    function rastrear() {
+        const id = document.getElementById('track-sel').value;
+        const ent = db.entregas.find(e => e.id === id);
+        if(!ent) return;
+
+        document.getElementById('loc-destino').innerText = ent.destino;
+        if(markerE) map.removeLayer(markerE);
+        markerE = L.marker([ent.lat, ent.lng]).addTo(map).bindPopup(ent.cliente).openPopup();
+        map.flyTo([ent.lat, ent.lng], 14);
+
+        document.getElementById('track-status').innerHTML = `
+            <div style="margin-top:15px; border-top: 1px solid #ddd; padding-top:10px">
+                <p>Status Atual: <b>${ent.status}</b></p>
+                ${ent.status !== 'Entregue' ? `<button class="btn btn-success" style="width:100%" onclick="finalizarEnt('${ent.id}')">Confirmar Entrega</button>` : '✔️ Concluído'}
+            </div>
+        `;
+    }
+
+    function finalizarEnt(id) {
+        const ent = db.entregas.find(e => e.id === id);
+        ent.status = 'Entregue';
+        save();
+        rastrear();
+    }
+
+    // --- PDF ---
+    function gerarPDF(id, tipo) {
+        const v = db.vendas.find(x => x.id === id);
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(20); doc.text(tipo, 15, 20);
+        doc.setFontSize(12); doc.text(`Cliente: ${v.cliente} | Pedido: ${v.id}`, 15, 35);
+        doc.autoTable({ startY: 45, head: [['Item', 'Qtd', 'Total']], body: [[v.produto, v.qtd, `R$ ${v.total}`]] });
+        doc.save(`${tipo}-${id}.pdf`);
+    }
+
+    function renderDocs() {
+        const s = document.getElementById('doc-search').value.toLowerCase();
+        const lista = db.vendas.filter(v => v.cliente.toLowerCase().includes(s));
+        document.querySelector('#tab-docs tbody').innerHTML = lista.map(v => `
+            <tr><td>${v.dataRaw}</td><td>${v.id}</td><td>${v.cliente}</td>
+            <td style="display:flex; gap:5px">
+                <button class="btn btn-primary" style="padding:5px 10px" onclick="gerarPDF('${v.id}','NF-e')">NF-e</button>
+                <button class="btn btn-success" style="padding:5px 10px" onclick="gerarPDF('${v.id}','O.S')">O.S</button>
+            </td></tr>
+        `).join('');
+    }
+
+    // --- RENDER GERAL ---
+    function render() {
+        const receita = db.vendas.reduce((a,b) => a + b.total, 0);
+        document.getElementById('d-receita').innerText = `R$ ${receita.toLocaleString('pt-BR')}`;
+        document.getElementById('d-ent-ok').innerText = db.entregas.filter(e => e.status === 'Entregue').length;
+        document.getElementById('d-ent-off').innerText = db.entregas.filter(e => e.status !== 'Entregue').length;
+        document.getElementById('d-meta').innerText = `R$ ${db.meta.toLocaleString('pt-BR')}`;
+
+        const perc = Math.min(100, (receita / db.meta) * 100).toFixed(1);
+        document.getElementById('perc-text').innerText = perc + "%";
+        document.getElementById('perc-bar').style.width = perc + "%";
+
+        document.getElementById('tab-performance').innerHTML = db.produtos.map(p => {
+            const vends = db.vendas.filter(v => v.produto === p.nome).reduce((a,b) => a + b.qtd, 0);
+            return `<tr><td>${p.nome}</td><td>${p.estoque}</td><td>${vends}</td><td><span style="color:var(--primary)">Meta Ativa</span></td></tr>`;
+        }).join('');
+
+        document.getElementById('v_cli').innerHTML = '<option value="">Selecionar Cliente...</option>' + db.clientes.map((c,i) => `<option value="${i}">${c.nome}</option>`).join('');
+        document.getElementById('v_prod').innerHTML = '<option value="">Selecionar Produto...</option>' + db.produtos.map((p,i) => `<option value="${i}">${p.nome} (R$ ${p.venda})</option>`).join('');
+        document.getElementById('track-sel').innerHTML = '<option value="">Selecionar Pedido...</option>' + db.entregas.map(e => `<option value="${e.id}">${e.id} - ${e.cliente}</option>`).join('');
+
+        document.getElementById('tab-vendas').innerHTML = db.vendas.map(v => `
+            <tr><td>${v.id}</td><td>${v.cliente}</td><td>R$ ${v.total}</td>
+            <td><button class="btn btn-danger" onclick="deletarVenda('${v.id}')"><i class="fas fa-trash"></i></button></td></tr>
+        `).join('');
+
+        document.getElementById('tab-equipe').innerHTML = db.funcionarios.map((f,i) => `
+            <tr><td>${f.user}</td><td><button class="btn btn-danger" onclick="delFunc(${i})">Excluir</button></td></tr>
+        `).join('');
+
+        if(document.getElementById('meta_input')) document.getElementById('meta_input').value = db.meta;
+        renderDocs();
+    }
+</script>
+</body>
+</html>

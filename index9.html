@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Bem vindo | Exercícios de Lógica</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+        }
+
+        body { 
+            font-family: 'Inter', system-ui, sans-serif; 
+            background-color: var(--bg); 
+            color: var(--text); 
+            margin: 0; 
+            padding: 20px; 
+        }
+
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h1 { font-size: 2.5rem; color: var(--primary); margin-bottom: 5px; }
+
+        /* Grid de Níveis */
+        .section-title { 
+            grid-column: 1 / -1; 
+            margin-top: 30px; 
+            border-left: 5px solid var(--primary); 
+            padding-left: 15px; 
+            font-size: 1.2rem;
+        }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+            gap: 20px; 
+            max-width: 1200px; 
+            margin: auto; 
+        }
+
+        /* Estilo dos Painéis (Cards) */
+        .card { 
+            background: var(--card-bg); 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-between;
+        }
+
+        .card h3 { margin-top: 0; font-size: 1rem; color: var(--primary); }
+        .card p { font-size: 0.85rem; color: #6b7280; margin-bottom: 15px; }
+
+        .inputs { display: flex; flex-direction: column; gap: 8px; }
+        
+        input { 
+            padding: 8px; 
+            border: 1px solid #d1d5db; 
+            border-radius: 6px; 
+            outline-color: var(--primary); 
+        }
+
+        button { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            padding: 10px; 
+            margin-top: 12px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #4338ca; }
+
+        /* Console flutuante */
+        #console-fixed {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            height: 250px;
+            background: #1e1e1e;
+            color: #4ade80;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            overflow-y: auto;
+            border: 1px solid #333;
+            z-index: 100;
+        }
+
+        .clear-btn {
+            position: sticky;
+            top: 0;
+            float: right;
+            background: #ef4444;
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Sto Sistema de Logica</h1>
+        <p>Pratique lógica de programação com resultados em tempo real.</p>
+    </div>
+
+    <div class="grid">
+        <h2 class="section-title">Nível 1: Variáveis e Operações</h2>
+        
+        <div class="card">
+            <h3>1. Boas-vindas</h3>
+            <div class="inputs">
+                <input type="text" id="v1_nome" placeholder="Seu nome">
+            </div>
+            <button onclick="execBoasVindas()">Executar</button>
+        </div>
+
+        <div class="card">
+            <h3>2. Soma Simples</h3>
+            <div class="inputs">
+                <input type="number" id="v2_n1" placeholder="Número 1">
+                <input type="number" id="v2_n2" placeholder="Número 2">
+            </div>
+            <button onclick="execSoma()">Somar</button>
+        </div>
+
+        <div class="card">
+            <h3>5. Conversor Metros → cm</h3>
+            <div class="inputs">
+                <input type="number" id="v5_m" placeholder="Metros">
+            </div>
+            <button onclick="execConversor()">Converter</button>
+        </div>
+
+        <h2 class="section-title">Nível 2: Condicionais</h2>
+
+        <div class="card">
+            <h3>10. Par ou Ímpar</h3>
+            <div class="inputs">
+                <input type="number" id="v10_n" placeholder="Digite um número">
+            </div>
+            <button onclick="execParImpar()">Verificar</button>
+        </div>
+
+        <div class="card">
+            <h3>14. Login Simples</h3>
+            <div class="inputs">
+                <input type="password" id="v14_pass" placeholder="Senha">
+            </div>
+            <button onclick="execLogin()">Entrar</button>
+        </div>
+
+        <div class="card">
+            <h3>15. Desconto de Compra</h3>
+            <p>10% OFF se > R$ 100</p>
+            <div class="inputs">
+                <input type="number" id="v15_valor" placeholder="Valor da compra">
+            </div>
+            <button onclick="execDesconto()">Calcular</button>
+        </div>
+
+        <h2 class="section-title">Nível 3: Repetição</h2>
+
+        <div class="card">
+            <h3>17. Tabuada</h3>
+            <div class="inputs">
+                <input type="number" id="v17_n" placeholder="Tabuada de...">
+            </div>
+            <button onclick="execTabuada()">Gerar</button>
+        </div>
+
+        <div class="card">
+            <h3>20. Fatorial</h3>
+            <div class="inputs">
+                <input type="number" id="v20_n" placeholder="Número">
+            </div>
+            <button onclick="execFatorial()">Calcular !n</button>
+        </div>
+
+        <h2 class="section-title">Nível 4: Listas e Desafios</h2>
+
+        <div class="card">
+            <h3>25. Mini-Sistema de Produtos</h3>
+            <p>Cadastre múltiplos itens separados por vírgula</p>
+            <div class="inputs">
+                <input type="text" id="v25_prods" placeholder="Item 1, Item 2...">
+            </div>
+            <button onclick="execDesafio()">Listar Todos</button>
+        </div>
+    </div>
+
+    <div id="console-fixed">
+        <button class="clear-btn" onclick="limpar()">Limpar</button>
+        <div id="log-content">> Terminal pronto...</div>
+    </div>
+
+    <script>
+        const terminal = document.getElementById('log-content');
+
+        function print(msg) {
+            terminal.innerHTML += `<br>> ${msg}`;
+            document.getElementById('console-fixed').scrollTop = document.getElementById('console-fixed').scrollHeight;
+        }
+
+        function limpar() { terminal.innerHTML = "> Terminal limpo..."; }
+
+        // --- Funções dos Painéis ---
+
+        function execBoasVindas() {
+            const nome = document.getElementById('v1_nome').value;
+            if(!nome) return print("Erro: Digite um nome.");
+            print(`Olá ${nome}, seja bem-vindo ao curso!`);
+        }
+
+        function execSoma() {
+            const n1 = Number(document.getElementById('v2_n1').value);
+            const n2 = Number(document.getElementById('v2_n2').value);
+            print(`Soma: ${n1} + ${n2} = **${n1 + n2}**`);
+        }
+
+        function execConversor() {
+            const m = Number(document.getElementById('v5_m').value);
+            print(`${m}m equivale a ${m * 100}cm.`);
+        }
+
+        function execParImpar() {
+            const n = Number(document.getElementById('v10_n').value);
+            const res = n % 2 === 0 ? "PAR" : "ÍMPAR";
+            print(`O número ${n} é ${res}.`);
+        }
+
+        function execLogin() {
+            const pass = document.getElementById('v14_pass').value;
+            print(pass === "1234" ? "✅ Acesso Concedido" : "❌ Acesso Negado");
+        }
+
+        function execDesconto() {
+            let valor = Number(document.getElementById('v15_valor').value);
+            if(valor > 100) {
+                let final = valor * 0.9;
+                print(`Desconto aplicado! Valor final: R$ ${final.toFixed(2)}`);
+            } else {
+                print(`Sem desconto. Valor: R$ ${valor.toFixed(2)}`);
+            }
+        }
+
+        function execTabuada() {
+            const n = Number(document.getElementById('v17_n').value);
+            print(`-- Tabuada do ${n} --`);
+            for(let i=1; i<=10; i++) print(`${n} x ${i} = ${n*i}`);
+        }
+
+        function execFatorial() {
+            const n = Number(document.getElementById('v20_n').value);
+            let res = 1;
+            for(let i=n; i>0; i--) res *= i;
+            print(`Fatorial de ${n}: ${res}`);
+        }
+
+        function execDesafio() {
+            const input = document.getElementById('v25_prods').value;
+            const lista = input.split(',').map(item => item.trim());
+            print("Produtos Cadastrados:");
+            lista.forEach((item, index) => print(`${index + 1}. ${item}`));
+        }
+    </script>
+</body>
+</html>
